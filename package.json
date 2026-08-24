@@ -1,0 +1,11 @@
+{
+  "name": "calpal",
+  "version": "1.0.0",
+  "description": "Translate 'Add to calendar' links between Google Calendar, Outlook, Office 365, Yahoo, and Apple Calendar (.ics).",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/"
+  },
+  "license": "MIT",
+  "private": true
+}

@@ -1,0 +1,272 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>calpal — calendar link translator</title>
+<meta name="description" content="Paste any 'Add to calendar' link and get it translated to Google Calendar, Outlook, Office 365, Yahoo, and Apple Calendar (.ics).">
+<style>
+  :root {
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #1a2233;
+    --muted: #5b6474;
+    --border: #d9dee7;
+    --accent: #2c5ef6;
+    --accent-text: #ffffff;
+    --ok: #17803d;
+    --err: #b3261e;
+    --code-bg: #eef1f6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12151c;
+      --surface: #1b2029;
+      --text: #e8ecf4;
+      --muted: #9aa4b5;
+      --border: #313a49;
+      --accent: #6c93ff;
+      --accent-text: #0e1320;
+      --ok: #5fd48a;
+      --err: #ff8a80;
+      --code-bg: #12161f;
+    }
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  h1 { font-size: 1.9rem; margin: 0 0 .25rem; letter-spacing: -.02em; }
+  h1 .logo { color: var(--accent); }
+  .tagline { color: var(--muted); margin: 0 0 1.75rem; }
+  label { font-weight: 600; display: block; margin-bottom: .4rem; }
+  textarea {
+    width: 100%;
+    min-height: 7.5rem;
+    padding: .8rem .9rem;
+    font: 0.9rem/1.45 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    resize: vertical;
+  }
+  textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+  .hint { color: var(--muted); font-size: .85rem; margin: .5rem 0 0; }
+  .drop { border-color: var(--accent) !important; }
+  #status { margin: 1rem 0 0; font-size: .95rem; }
+  #status.error { color: var(--err); }
+  #status.ok { color: var(--ok); }
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.1rem 1.25rem;
+    margin-top: 1.5rem;
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 .75rem; }
+  dl { display: grid; grid-template-columns: max-content 1fr; gap: .3rem 1rem; margin: 0; }
+  dt { color: var(--muted); font-size: .85rem; padding-top: .1rem; }
+  dd { margin: 0; overflow-wrap: anywhere; }
+  .outputs { display: flex; flex-direction: column; gap: .65rem; margin-top: .25rem; }
+  .row {
+    display: flex; align-items: center; gap: .6rem; flex-wrap: wrap;
+  }
+  .open {
+    display: inline-flex; align-items: center; gap: .45rem;
+    background: var(--accent); color: var(--accent-text);
+    text-decoration: none; font-weight: 600; font-size: .92rem;
+    padding: .5rem .95rem; border-radius: 9px; border: none; cursor: pointer;
+    min-width: 13.5rem; justify-content: center;
+  }
+  .open:hover { filter: brightness(1.08); }
+  button.copy {
+    background: transparent; color: var(--accent);
+    border: 1px solid var(--border); border-radius: 9px;
+    padding: .45rem .8rem; font-size: .85rem; cursor: pointer;
+  }
+  button.copy:hover { border-color: var(--accent); }
+  .src-badge {
+    font-size: .75rem; color: var(--muted);
+    border: 1px solid var(--border); border-radius: 99px; padding: .1rem .6rem;
+  }
+  details { margin-top: 1rem; }
+  summary { cursor: pointer; color: var(--muted); font-size: .9rem; }
+  pre {
+    background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
+    padding: .9rem; overflow-x: auto; font-size: .8rem; margin: .6rem 0 0;
+  }
+  footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
+  footer a { color: var(--accent); }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<main>
+  <h1><span class="logo">cal</span>pal</h1>
+  <p class="tagline">Paste any “Add to calendar” link — get it in every other format.</p>
+
+  <label for="input">Calendar link, .webloc contents, or ICS text</label>
+  <textarea id="input" autofocus spellcheck="false"
+    placeholder="https://www.google.com/calendar/render?action=TEMPLATE&amp;text=…&#10;&#10;You can also drop a .webloc / .url / .ics file here, or paste the file's contents."></textarea>
+  <p class="hint">Everything runs in your browser — nothing is uploaded anywhere.</p>
+  <p id="status"></p>
+
+  <section id="event-card" class="card hidden" aria-live="polite">
+    <h2>Parsed event <span id="source-badge" class="src-badge"></span></h2>
+    <dl>
+      <dt>Title</dt><dd id="ev-title"></dd>
+      <dt>When</dt><dd id="ev-when"></dd>
+      <dt>Location</dt><dd id="ev-location"></dd>
+      <dt>Details</dt><dd id="ev-description"></dd>
+    </dl>
+  </section>
+
+  <section id="output-card" class="card hidden">
+    <h2>Add to…</h2>
+    <div class="outputs" id="outputs"></div>
+    <details>
+      <summary>Raw .ics text</summary>
+      <pre id="ics-raw"></pre>
+    </details>
+  </section>
+
+  <footer>
+    <a href="https://github.com/mabino/calpal">Source on GitHub</a> · MIT licensed
+  </footer>
+</main>
+
+<script type="module">
+  import { translate } from './src/calpal.js';
+
+  const $ = (id) => document.getElementById(id);
+  const input = $('input');
+  const status = $('status');
+
+  const LABELS = [
+    ['google', 'Google Calendar'],
+    ['outlook', 'Outlook.com'],
+    ['office365', 'Office 365 / Outlook Work'],
+    ['yahoo', 'Yahoo Calendar'],
+  ];
+  const SOURCE_NAMES = {
+    google: 'from a Google Calendar link',
+    outlook: 'from an Outlook.com link',
+    office365: 'from an Office 365 link',
+    yahoo: 'from a Yahoo Calendar link',
+    ics: 'from ICS data',
+  };
+
+  function humanWhen(event) {
+    const fmt = (t) => {
+      if (!t) return '?';
+      const r = t.raw;
+      if (t.dateOnly) return `${r.slice(0, 4)}-${r.slice(4, 6)}-${r.slice(6, 8)}`;
+      return `${r.slice(0, 4)}-${r.slice(4, 6)}-${r.slice(6, 8)} ${r.slice(9, 11)}:${r.slice(11, 13)}${t.utc ? ' UTC' : ''}`;
+    };
+    if (event.allDay) return `${fmt(event.start)} (all day)`;
+    return `${fmt(event.start)} → ${fmt(event.end)}`;
+  }
+
+  function clearOutputs() {
+    $('event-card').classList.add('hidden');
+    $('output-card').classList.add('hidden');
+  }
+
+  function render(result) {
+    const { event, outputs, source } = result;
+    $('source-badge').textContent = SOURCE_NAMES[source] || source;
+    $('ev-title').textContent = event.title || '—';
+    $('ev-when').textContent = humanWhen(event);
+    $('ev-location').textContent = event.location || '—';
+    $('ev-description').textContent = event.description || '—';
+    $('event-card').classList.remove('hidden');
+
+    const container = $('outputs');
+    container.textContent = '';
+    for (const [key, label] of LABELS) {
+      if (key === source) continue;
+      container.appendChild(linkRow(label, outputs[key]));
+    }
+    container.appendChild(icsRow(event, outputs.ics));
+    $('ics-raw').textContent = outputs.ics;
+    $('output-card').classList.remove('hidden');
+  }
+
+  function copyButton(getText) {
+    const btn = document.createElement('button');
+    btn.className = 'copy';
+    btn.textContent = 'Copy link';
+    btn.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(getText());
+      btn.textContent = 'Copied ✓';
+      setTimeout(() => { btn.textContent = 'Copy link'; }, 1500);
+    });
+    return btn;
+  }
+
+  function linkRow(label, url) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const a = document.createElement('a');
+    a.className = 'open';
+    a.href = url;
+    a.target = '_blank';
+    a.rel = 'noopener';
+    a.textContent = `Open in ${label}`;
+    row.append(a, copyButton(() => url));
+    return row;
+  }
+
+  function icsRow(event, ics) {
+    const row = document.createElement('div');
+    row.className = 'row';
+    const a = document.createElement('a');
+    a.className = 'open';
+    a.textContent = 'Download .ics (Apple Calendar)';
+    a.href = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+    a.download = `${(event.title || 'event').replace(/[^\w.-]+/g, '-')}.ics`;
+    const copy = copyButton(() => ics);
+    copy.textContent = 'Copy ICS';
+    row.append(a, copy);
+    return row;
+  }
+
+  function run() {
+    const value = input.value.trim();
+    status.textContent = '';
+    status.className = '';
+    if (!value) { clearOutputs(); return; }
+    try {
+      const result = translate(value);
+      render(result);
+      status.textContent = 'Translated ✓';
+      status.className = 'ok';
+    } catch (err) {
+      clearOutputs();
+      status.textContent = err.message;
+      status.className = 'error';
+    }
+  }
+
+  input.addEventListener('input', run);
+
+  // File drop: .webloc / .url / .ics
+  input.addEventListener('dragover', (e) => { e.preventDefault(); input.classList.add('drop'); });
+  input.addEventListener('dragleave', () => input.classList.remove('drop'));
+  input.addEventListener('drop', async (e) => {
+    e.preventDefault();
+    input.classList.remove('drop');
+    const file = e.dataTransfer.files?.[0];
+    if (!file) return;
+    input.value = await file.text();
+    run();
+  });
+</script>
+</body>
+</html>

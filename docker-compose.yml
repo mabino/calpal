@@ -1,0 +1,13 @@
+services:
+  test:
+    build: .
+    command: node --test test/
+
+  serve:
+    image: node:20-alpine
+    working_dir: /app
+    volumes:
+      - .:/app:ro
+    command: npx --yes serve -l 3000 .
+    ports:
+      - "3000:3000"
