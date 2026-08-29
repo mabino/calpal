@@ -5,8 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>calpal — calendar link translator</title>
 <meta name="description" content="Paste any 'Add to calendar' link and get it translated to Google Calendar, Outlook, Office 365, Yahoo, and Apple Calendar (.ics).">
+<script>
+  (function () {
+    var t = localStorage.getItem('binolabs-theme') || localStorage.getItem('seccam-theme');
+    if (t) document.documentElement.setAttribute('data-theme', t);
+  })();
+</script>
 <style>
   :root {
+    color-scheme: light;
     --bg: #f6f7f9;
     --surface: #ffffff;
     --text: #1a2233;
@@ -19,7 +26,8 @@
     --code-bg: #eef1f6;
   }
   @media (prefers-color-scheme: dark) {
-    :root {
+    :root:not([data-theme="light"]) {
+      color-scheme: dark;
       --bg: #12151c;
       --surface: #1b2029;
       --text: #e8ecf4;
@@ -31,6 +39,32 @@
       --err: #ff8a80;
       --code-bg: #12161f;
     }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: #12151c;
+    --surface: #1b2029;
+    --text: #e8ecf4;
+    --muted: #9aa4b5;
+    --border: #313a49;
+    --accent: #6c93ff;
+    --accent-text: #0e1320;
+    --ok: #5fd48a;
+    --err: #ff8a80;
+    --code-bg: #12161f;
+  }
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg: #f6f7f9;
+    --surface: #ffffff;
+    --text: #1a2233;
+    --muted: #5b6474;
+    --border: #d9dee7;
+    --accent: #2c5ef6;
+    --accent-text: #ffffff;
+    --ok: #17803d;
+    --err: #b3261e;
+    --code-bg: #eef1f6;
   }
   * { box-sizing: border-box; }
   body {
@@ -101,8 +135,31 @@
     background: var(--code-bg); border: 1px solid var(--border); border-radius: 10px;
     padding: .9rem; overflow-x: auto; font-size: .8rem; margin: .6rem 0 0;
   }
-  footer { margin-top: 3rem; color: var(--muted); font-size: .85rem; }
+  footer {
+    margin-top: 3rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 0.85rem;
+    color: var(--muted);
+  }
   footer a { color: var(--accent); }
+  #theme-toggle {
+    background: none;
+    border: none;
+    cursor: pointer;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1;
+    padding: 4px;
+    transition: color 0.2s, transform 0.2s;
+  }
+  #theme-toggle:hover {
+    color: var(--text);
+    transform: scale(1.1);
+  }
   .hidden { display: none; }
 </style>
 </head>
@@ -137,7 +194,8 @@
   </section>
 
   <footer>
-    <a href="https://github.com/mabino/calpal">Source on GitHub</a> · MIT licensed
+    <span><a href="https://github.com/mabino/calpal">Source on GitHub</a> &bull; MIT</span>
+    <button id="theme-toggle" title="Toggle light/dark theme" aria-label="Toggle light/dark theme">◐</button>
   </footer>
 </main>
 
@@ -267,6 +325,26 @@
     input.value = await file.text();
     run();
   });
+
+  const themeBtn = $('theme-toggle');
+  if (themeBtn) {
+    themeBtn.addEventListener('click', () => {
+      const pinned = document.documentElement.getAttribute('data-theme');
+      const effective = pinned ||
+        (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const next = effective === 'dark' ? 'light' : 'dark';
+      document.documentElement.setAttribute('data-theme', next);
+      localStorage.setItem('binolabs-theme', next);
+    });
+  }
+
+  if (window.matchMedia) {
+    window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+      if (!localStorage.getItem('binolabs-theme') && !localStorage.getItem('seccam-theme')) {
+        document.documentElement.removeAttribute('data-theme');
+      }
+    });
+  }
 </script>
 </body>
 </html>
