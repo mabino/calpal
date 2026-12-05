@@ -38,6 +38,12 @@ Each output also has a copy button so you can share the translated link.
 The app is a static page (`index.html`) plus one dependency-free ES module
 (`src/calpal.js`) shared by the page and the test suite.
 
+`index.html` imports the module as `./src/calpal.js?v=<content hash>` so a CDN or
+browser cache can never pair a new page with an old module. After editing
+`src/calpal.js`, run `npm run stamp` (or
+`docker run --rm -v "$PWD:/app" -w /app node:20-alpine node scripts/stamp.mjs`);
+the test suite fails while the stamp is stale.
+
 Run the tests in Docker (no local Node required):
 
 ```sh

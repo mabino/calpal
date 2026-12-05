@@ -105,5 +105,5 @@ test('rejects unusable input with helpful errors', () => {
 // The index.html page must reference the same module the tests exercise.
 test('index.html imports the tested module', async () => {
   const html = await readFile(fileURLToPath(new URL('../index.html', import.meta.url)), 'utf8');
-  assert.match(html, /from '\.\/src\/calpal\.js'/);
+  assert.match(html, /from '\.\/src\/calpal\.js(\?v=[0-9a-f]+)?'/);
 });
