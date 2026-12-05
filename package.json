@@ -4,7 +4,8 @@
   "description": "Translate 'Add to calendar' links between Google Calendar, Outlook, Office 365, Yahoo, and Apple Calendar (.ics).",
   "type": "module",
   "scripts": {
-    "test": "node --test test/"
+    "test": "node --test test/",
+    "stamp": "node scripts/stamp.mjs"
   },
   "license": "MIT",
   "private": true
